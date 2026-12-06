@@ -666,6 +666,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 appLog("shm reader missing, reopening")
                 self.bounceCapture()
             }
+            // 采样率跟随：驱动在设备初始化前发布的是默认 48k，
+            // 真实流可能是 44.1k——不跟随就会变调。
+            if let reader = self.host.shmReader,
+               abs(reader.liveSampleRate - reader.sampleRate) > 1 {
+                appLog(String(format: "shm rate changed %.0f -> %.0f, reconfiguring",
+                    reader.sampleRate, reader.liveSampleRate))
+                self.host.shmReader = ShmCaptureReader()
+                self.lastConfiguredOutput = 0
+                self.reconfigureEngine()
+            }
             // 采集看门狗：心跳冻结说明采集侧停摆，自动恢复。
             if let reader = self.host.shmReader {
                 let t = reader.currentTick

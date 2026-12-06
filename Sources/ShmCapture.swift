@@ -57,6 +57,8 @@ final class ShmCaptureReader {
 
     var isRunning: Bool { header.pointee.running == 1 }
     var currentTick: UInt64 { header.pointee.tick }
+    /// 写入方实时发布的采样率（可能与建图时的缓存值不同——设备初始化前头部是默认值）。
+    var liveSampleRate: Double { header.pointee.sampleRate }
     var debugWritePos: UInt64 { header.pointee.writePos }
     var debugReadPos: UInt64 { header.pointee.readPos }
 
