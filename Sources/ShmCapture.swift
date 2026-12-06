@@ -15,7 +15,19 @@ struct CaptureHeader {
 }
 
 let kCaptureMagic: UInt32 = 0x48504C31  // 'HPL1'
-let kCaptureShmPath = "/tmp/headphonelab_capture.shm"
+/// 共享内存路径：/tmp 会被 macOS 定期清理（mmap 不刷新 atime），
+/// 放到 Application Support 下才能长期存活；驱动（_coreaudiod）与本 app 共享。
+let kCaptureShmDir = "/Library/Application Support/HeadphoneLab"
+let kCaptureShmPath = "/Library/Application Support/HeadphoneLab/capture.shm"
+
+/// 确保共享目录存在（admin 组成员可写 /Library/Application Support）。
+func ensureCaptureShmDir() {
+    try? FileManager.default.createDirectory(
+        atPath: kCaptureShmDir, withIntermediateDirectories: false)
+    // 放开目录权限，让 _coreaudiod 身份的驱动也能创建文件
+    try? FileManager.default.setAttributes(
+        [.posixPermissions: 0o777], ofItemAtPath: kCaptureShmDir)
+}
 
 
 /// app 侧读取器：mmap 共享内存，从环形缓冲拉取音频帧。

@@ -131,6 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.host.restorePluginState()
             self.embedPluginView()
 
+            ensureCaptureShmDir()
             self.loopback.cleanupStale()
             self.installDefaultOutputListener()
             self.updateRouting(reconfigure: false)
@@ -655,6 +656,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 appLog(String(format: "stats w=%llu r=%llu avail=%d rate=%.0f tick=%llu engine=%d",
                     reader.debugWritePos, reader.debugReadPos, reader.availableFrames,
                     reader.sampleRate, reader.currentTick, self.host.isRunning ? 1 : 0))
+            }
+            // reader 缺失（shm 被清理/驱动未就绪）：定期重连。
+            if self.host.shmReader == nil, Date().timeIntervalSince(self.lastEngineRetry) > 10 {
+                self.lastEngineRetry = Date()
+                appLog("shm reader missing, reopening")
+                self.bounceCapture()
             }
             // 采集看门狗：心跳冻结说明采集侧停摆，自动恢复。
             if let reader = self.host.shmReader {

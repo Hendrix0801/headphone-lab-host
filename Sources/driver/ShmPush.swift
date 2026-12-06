@@ -14,7 +14,9 @@ struct DriverCaptureHeader {
 }
 
 let driverCaptureMagic: UInt32 = 0x48504C31  // 'HPL1'
-let driverShmPath = "/tmp/headphonelab_capture.shm"
+// 与 app 侧 Sources/ShmCapture.swift 保持一致；/tmp 会被系统定期清理。
+let driverShmDir = "/Library/Application Support/HeadphoneLab"
+let driverShmPath = "/Library/Application Support/HeadphoneLab/capture.shm"
 let driverDebugPath = "/tmp/headphonelab_driver_debug"
 
 /// 把系统写入的音频送进共享内存环形缓冲，供主 app 的 source node 读取。
@@ -26,6 +28,12 @@ final class DriverShmWriter {
     private(set) var channels: Int
 
     init?() {
+        // 目录可能尚不存在（驱动先启动），尝试创建并放权。
+        var isDir = ObjCBool(false)
+        if !FileManager.default.fileExists(atPath: driverShmDir, isDirectory: &isDir) {
+            try? FileManager.default.createDirectory(atPath: driverShmDir, withIntermediateDirectories: false)
+            try? FileManager.default.setAttributes([.posixPermissions: 0o777], ofItemAtPath: driverShmDir)
+        }
         let headerSize = MemoryLayout<DriverCaptureHeader>.size
         let ringFrames = 16384
         let ringBytes = ringFrames * 2 * MemoryLayout<Float32>.size
