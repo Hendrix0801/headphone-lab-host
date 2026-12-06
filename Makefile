@@ -87,8 +87,11 @@ reload-coreaudio:
 
 SYSTEM_HAL_DIR := /Library/Audio/Plug-Ins/HAL
 
+SHM_DIR := /Library/Application Support/HeadphoneLab
+
 install-driver-system: driver
+	sudo mkdir -p "$(SHM_DIR)" && sudo chmod 777 "$(SHM_DIR)"
 	sudo rm -rf $(SYSTEM_HAL_DIR)/HeadphoneLab.driver
 	sudo cp -R dist/HeadphoneLab.driver $(SYSTEM_HAL_DIR)/
 	sudo killall coreaudiod
-	@echo "driver installed to $(SYSTEM_HAL_DIR) and coreaudiod restarted"
+	@echo "driver installed, shm dir ready"

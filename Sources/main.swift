@@ -132,6 +132,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self.embedPluginView()
 
             ensureCaptureShmDir()
+            if !FileManager.default.fileExists(atPath: kCaptureShmDir) {
+                appLog("shm dir missing: \(kCaptureShmDir) (run make install-driver-system)")
+            }
             self.loopback.cleanupStale()
             self.installDefaultOutputListener()
             self.updateRouting(reconfigure: false)
